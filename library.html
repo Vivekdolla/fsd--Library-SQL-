@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>LibraX — Library Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#07090f;
+  --surface1:rgba(255,255,255,0.04);
+  --surface2:rgba(255,255,255,0.08);
+  --surface3:rgba(255,255,255,0.13);
+  --border:rgba(255,255,255,0.09);
+  --border2:rgba(255,255,255,0.16);
+  --gold:#d4a853;
+  --gold2:#f0c97a;
+  --teal:#3ecfb2;
+  --rose:#f06b8a;
+  --blue:#5b9cf6;
+  --text:#e8e6e0;
+  --text2:#9a9690;
+  --text3:#5c5a56;
+  --radius:14px;
+  --radius-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── noise overlay ── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity:.022;pointer-events:none;z-index:0;
+}
+
+/* ── ambient orbs ── */
+.orb{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0}
+.orb-a{width:500px;height:500px;background:radial-gradient(circle,rgba(212,168,83,.18),transparent 70%);top:-180px;left:-120px}
+.orb-b{width:400px;height:400px;background:radial-gradient(circle,rgba(62,207,178,.12),transparent 70%);bottom:-100px;right:-80px}
+.orb-c{width:280px;height:280px;background:radial-gradient(circle,rgba(91,156,246,.1),transparent 70%);top:40%;left:55%}
+
+/* ── layout ── */
+.wrapper{position:relative;z-index:1;display:flex;min-height:100vh}
+
+/* ── sidebar ── */
+.sidebar{
+  width:240px;flex-shrink:0;
+  border-right:1px solid var(--border);
+  padding:0;
+  display:flex;flex-direction:column;
+  background:rgba(7,9,15,.7);
+  backdrop-filter:blur(20px);
+  position:sticky;top:0;height:100vh;
+}
+.logo{
+  padding:28px 24px 20px;
+  border-bottom:1px solid var(--border);
+}
+.logo-mark{
+  font-family:'Playfair Display',serif;
+  font-size:22px;color:var(--gold);
+  letter-spacing:.5px;
+}
+.logo-sub{font-size:10px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-top:2px}
+nav{padding:16px 12px;flex:1}
+.nav-section{font-size:10px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;padding:12px 12px 6px}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:var(--radius-sm);
+  cursor:pointer;font-size:13.5px;color:var(--text2);
+  transition:all .18s;margin-bottom:2px;
+  border:1px solid transparent;
+}
+.nav-item:hover{background:var(--surface2);color:var(--text);border-color:var(--border)}
+.nav-item.active{background:linear-gradient(135deg,rgba(212,168,83,.15),rgba(212,168,83,.05));color:var(--gold);border-color:rgba(212,168,83,.25)}
+.nav-icon{width:16px;text-align:center;font-size:14px}
+.sidebar-footer{padding:16px;border-top:1px solid var(--border)}
+.db-badge{
+  display:flex;align-items:center;gap:8px;
+  background:var(--surface1);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:10px 12px;font-size:12px;color:var(--text3);
+}
+.db-dot{width:7px;height:7px;border-radius:50%;background:var(--teal);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── main ── */
+.main{flex:1;padding:32px 36px;overflow-y:auto;min-width:0}
+
+/* ── page header ── */
+.page-header{margin-bottom:28px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.page-title{font-family:'Playfair Display',serif;font-size:30px;font-weight:700;color:var(--text);line-height:1.1}
+.page-title span{color:var(--gold)}
+.page-sub{font-size:13px;color:var(--text3);margin-top:5px}
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:10px 18px;border-radius:var(--radius-sm);
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
+  cursor:pointer;transition:all .18s;border:1px solid transparent;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--gold),#b8892e);
+  color:#1a1200;border-color:var(--gold);
+  box-shadow:0 4px 18px rgba(212,168,83,.25);
+}
+.btn-primary:hover{box-shadow:0 6px 24px rgba(212,168,83,.4);transform:translateY(-1px)}
+.btn-ghost{background:var(--surface2);color:var(--text2);border-color:var(--border2)}
+.btn-ghost:hover{background:var(--surface3);color:var(--text)}
+.btn-danger{background:rgba(240,107,138,.12);color:var(--rose);border-color:rgba(240,107,138,.25)}
+.btn-danger:hover{background:rgba(240,107,138,.2)}
+.btn-sm{padding:6px 12px;font-size:12px}
+
+/* ── stat cards ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:28px}
+.stat-card{
+  background:var(--surface1);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px 20px;
+  transition:border-color .2s,transform .2s;
+  animation:fadeUp .4s ease both;
+}
+.stat-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.stat-label{font-size:11px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+.stat-value{font-family:'Playfair Display',serif;font-size:28px;font-weight:700}
+.stat-value.gold{color:var(--gold)}
+.stat-value.teal{color:var(--teal)}
+.stat-value.rose{color:var(--rose)}
+.stat-value.blue{color:var(--blue)}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:4px}
+
+/* ── section card ── */
+.section-card{
+  background:var(--surface1);border:1px solid var(--border);
+  border-radius:var(--radius);margin-bottom:20px;
+  animation:fadeUp .4s ease both;overflow:hidden;
+}
+.section-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 22px;border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap;
+}
+.section-title{font-size:14px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px}
+.badge{
+  display:inline-flex;align-items:center;
+  padding:3px 9px;border-radius:99px;font-size:11px;font-weight:500;
+}
+.badge-gold{background:rgba(212,168,83,.15);color:var(--gold2);border:1px solid rgba(212,168,83,.2)}
+.badge-teal{background:rgba(62,207,178,.12);color:var(--teal);border:1px solid rgba(62,207,178,.18)}
+.badge-rose{background:rgba(240,107,138,.12);color:var(--rose);border:1px solid rgba(240,107,138,.18)}
+.badge-blue{background:rgba(91,156,246,.12);color:var(--blue);border:1px solid rgba(91,156,246,.18)}
+.badge-gray{background:var(--surface2);color:var(--text3);border:1px solid var(--border)}
+
+/* ── table ── */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{
+  font-size:10.5px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--text3);padding:12px 20px;text-align:left;
+  border-bottom:1px solid var(--border);white-space:nowrap;
+}
+td{padding:13px 20px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface1)}
+.mono{font-family:'DM Mono',monospace;font-size:12px;color:var(--text3)}
+.book-title{font-weight:500;color:var(--text)}
+.book-author{font-size:12px;color:var(--text3);margin-top:1px}
+.avatar{
+  width:30px;height:30px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:600;margin-right:8px;flex-shrink:0;
+}
+
+/* ── form ── */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;padding:20px 22px}
+.form-group label{display:block;font-size:11px;color:var(--text3);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:6px}
+.form-control{
+  width:100%;background:var(--surface2);border:1px solid var(--border2);
+  border-radius:var(--radius-sm);padding:10px 13px;
+  font-family:'DM Sans',sans-serif;font-size:13.5px;color:var(--text);
+  outline:none;transition:border-color .18s,box-shadow .18s;
+}
+.form-control:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,168,83,.1)}
+.form-control::placeholder{color:var(--text3)}
+select.form-control option{background:#1a1a2a;color:var(--text)}
+.form-actions{padding:0 22px 20px;display:flex;gap:10px}
+
+/* ── tabs ── */
+.tabs{display:flex;gap:4px;padding:4px;background:var(--surface1);border-radius:var(--radius-sm);border:1px solid var(--border)}
+.tab{
+  padding:8px 16px;border-radius:6px;font-size:12.5px;font-weight:500;
+  cursor:pointer;color:var(--text3);transition:all .18s;border:none;background:none;
+  font-family:'DM Sans',sans-serif;
+}
+.tab.active{background:var(--surface3);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.3)}
+
+/* ── page views ── */
+.page{display:none}
+.page.active{display:block}
+
+/* ── toast ── */
+.toast{
+  position:fixed;bottom:28px;right:28px;z-index:999;
+  background:#1a1f2e;border:1px solid var(--border2);
+  border-radius:var(--radius-sm);padding:13px 18px;
+  font-size:13px;color:var(--text);
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+  transform:translateY(20px);opacity:0;
+  transition:all .3s ease;pointer-events:none;max-width:300px;
+}
+.toast.show{transform:translateY(0);opacity:1}
+.toast-icon{margin-right:8px}
+
+/* ── modal ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(4px);
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:#0e1120;border:1px solid var(--border2);border-radius:18px;
+  padding:28px;width:90%;max-width:420px;
+  transform:scale(.95);transition:transform .2s;
+}
+.modal-overlay.open .modal{transform:scale(1)}
+.modal-title{font-family:'Playfair Display',serif;font-size:20px;color:var(--gold);margin-bottom:20px}
+.modal-actions{display:flex;gap:10px;margin-top:22px;justify-content:flex-end}
+
+/* ── search ── */
+.search-wrap{position:relative;flex:1;max-width:280px}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--text3)}
+.search-input{
+  width:100%;background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:9px 13px 9px 33px;
+  font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);outline:none;
+  transition:border-color .18s;
+}
+.search-input:focus{border-color:rgba(212,168,83,.4)}
+.search-input::placeholder{color:var(--text3)}
+
+/* ── empty ── */
+.empty-state{text-align:center;padding:48px 20px;color:var(--text3)}
+.empty-icon{font-size:36px;margin-bottom:12px;opacity:.4}
+.empty-text{font-size:14px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── overdue row ── */
+tr.overdue td{background:rgba(240,107,138,.04)}
+tr.overdue td:first-child{border-left:3px solid var(--rose)}
+
+/* ── copy button for SQL ── */
+.sql-block{
+  background:#0a0d14;border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:16px 18px;
+  font-family:'DM Mono',monospace;font-size:12px;color:#9fb3d4;
+  line-height:1.65;overflow-x:auto;white-space:pre;margin:16px 22px;
+  position:relative;
+}
+.sql-comment{color:var(--text3)}
+.sql-kw{color:#7ec8e3}
+.sql-str{color:#b8d68a}
+
+@media(max-width:768px){
+  .sidebar{display:none}
+  .main{padding:20px 16px}
+  .stats-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="orb orb-a"></div>
+<div class="orb orb-b"></div>
+<div class="orb orb-c"></div>
+
+<div class="wrapper">
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">LibraX</div>
+    <div class="logo-sub">Management System</div>
+  </div>
+  <nav>
+    <div class="nav-section">Main</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)">
+      <span class="nav-icon">◈</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('books',this)">
+      <span class="nav-icon">◻</span> Books
+    </div>
+    <div class="nav-item" onclick="showPage('members',this)">
+      <span class="nav-icon">◎</span> Members
+    </div>
+    <div class="nav-section">Circulation</div>
+    <div class="nav-item" onclick="showPage('issue',this)">
+      <span class="nav-icon">↗</span> Issue Book
+    </div>
+    <div class="nav-item" onclick="showPage('records',this)">
+      <span class="nav-icon">≡</span> Issue Records
+    </div>
+    <div class="nav-item" onclick="showPage('overdue',this)">
+      <span class="nav-icon">⚠</span> Overdue
+    </div>
+    <div class="nav-section">Database</div>
+    <div class="nav-item" onclick="showPage('sql',this)">
+      <span class="nav-icon">{ }</span> SQL Queries
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="db-badge">
+      <div class="db-dot"></div>
+      LibraryDB · MySQL
+    </div>
+  </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<main class="main">
+
+<!-- ═══ DASHBOARD ═══ -->
+<div class="page active" id="page-dashboard">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Good morning, <span>Admin</span></div>
+      <div class="page-sub">Here's what's happening in your library today.</div>
+    </div>
+    <button class="btn btn-primary" onclick="showPage('issue',document.querySelector('[onclick*=issue]'))">↗ Issue Book</button>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card" style="animation-delay:.05s">
+      <div class="stat-label">Total Books</div>
+      <div class="stat-value gold" id="stat-books">12</div>
+      <div class="stat-sub">4 categories</div>
+    </div>
+    <div class="stat-card" style="animation-delay:.1s">
+      <div class="stat-label">Members</div>
+      <div class="stat-value teal" id="stat-members">8</div>
+      <div class="stat-sub">All active</div>
+    </div>
+    <div class="stat-card" style="animation-delay:.15s">
+      <div class="stat-label">Books Issued</div>
+      <div class="stat-value blue" id="stat-issued">0</div>
+      <div class="stat-sub">Currently out</div>
+    </div>
+    <div class="stat-card" style="animation-delay:.2s">
+      <div class="stat-label">Overdue</div>
+      <div class="stat-value rose" id="stat-overdue">0</div>
+      <div class="stat-sub">Fine pending</div>
+    </div>
+  </div>
+
+  <!-- Recent activity -->
+  <div class="section-card" style="animation-delay:.25s">
+    <div class="section-head">
+      <div class="section-title">◈ Recent Issue Records</div>
+      <button class="btn btn-ghost btn-sm" onclick="showPage('records',document.querySelectorAll('.nav-item')[4])">View All</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Issue ID</th><th>Book</th><th>Member</th>
+          <th>Issue Date</th><th>Due Date</th><th>Status</th>
+        </tr></thead>
+        <tbody id="dashboard-recent"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Available books quick view -->
+  <div class="section-card" style="animation-delay:.3s">
+    <div class="section-head">
+      <div class="section-title">◻ Available Books</div>
+      <span class="badge badge-teal" id="avail-count">— available</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Title</th><th>Author</th><th>Category</th><th>Copies</th></tr></thead>
+        <tbody id="dashboard-available"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ BOOKS ═══ -->
+<div class="page" id="page-books">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Books <span>Catalogue</span></div>
+      <div class="page-sub">Manage your library collection.</div>
+    </div>
+    <button class="btn btn-primary" onclick="openAddBookModal()">+ Add Book</button>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head">
+      <div class="section-title">◻ All Books <span class="badge badge-gold" id="book-count-badge">0</span></div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" placeholder="Search books…" oninput="filterBooks(this.value)"/>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>ID</th><th>Title / Author</th><th>Category</th>
+          <th>Copies</th><th>Issued</th><th>Available</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="books-table"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MEMBERS ═══ -->
+<div class="page" id="page-members">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Library <span>Members</span></div>
+      <div class="page-sub">Registered borrowers.</div>
+    </div>
+    <button class="btn btn-primary" onclick="openAddMemberModal()">+ Add Member</button>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head">
+      <div class="section-title">◎ All Members <span class="badge badge-teal" id="member-count-badge">0</span></div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" placeholder="Search members…" oninput="filterMembers(this.value)"/>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>ID</th><th>Name</th><th>Email</th><th>Phone</th>
+          <th>Joined</th><th>Total Issues</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="members-table"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ISSUE BOOK ═══ -->
+<div class="page" id="page-issue">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Issue <span>Book</span></div>
+      <div class="page-sub">Assign a book to a member.</div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head"><div class="section-title">↗ New Issue Record</div></div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Select Book</label>
+        <select class="form-control" id="issue-book">
+          <option value="">— choose book —</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Select Member</label>
+        <select class="form-control" id="issue-member">
+          <option value="">— choose member —</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Issue Date</label>
+        <input type="date" class="form-control" id="issue-date"/>
+      </div>
+      <div class="form-group">
+        <label>Due Date (days)</label>
+        <select class="form-control" id="issue-days">
+          <option value="7">7 days</option>
+          <option value="14" selected>14 days</option>
+          <option value="21">21 days</option>
+          <option value="30">30 days</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="issueBook()">↗ Issue Book</button>
+      <button class="btn btn-ghost" onclick="clearIssueForm()">Clear</button>
+    </div>
+  </div>
+
+  <div class="section-card" style="margin-top:20px">
+    <div class="section-head"><div class="section-title">↩ Return a Book</div></div>
+    <div class="form-grid" style="grid-template-columns:1fr 1fr">
+      <div class="form-group">
+        <label>Issue ID to Return</label>
+        <input type="number" class="form-control" id="return-id" placeholder="e.g. 3"/>
+      </div>
+      <div class="form-group">
+        <label>Return Date</label>
+        <input type="date" class="form-control" id="return-date"/>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="returnBook()">↩ Return & Calculate Fine</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ RECORDS ═══ -->
+<div class="page" id="page-records">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Issue <span>Records</span></div>
+      <div class="page-sub">Complete borrowing history.</div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="filterRecords('all',this)">All</button>
+      <button class="tab" onclick="filterRecords('issued',this)">Active</button>
+      <button class="tab" onclick="filterRecords('returned',this)">Returned</button>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head">
+      <div class="section-title">≡ Records <span class="badge badge-gold" id="records-count">0</span></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>ID</th><th>Book</th><th>Member</th>
+          <th>Issue Date</th><th>Due Date</th><th>Return Date</th>
+          <th>Days Overdue</th><th>Fine (₹)</th><th>Status</th>
+        </tr></thead>
+        <tbody id="records-table"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ OVERDUE ═══ -->
+<div class="page" id="page-overdue">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Overdue <span>Books</span></div>
+      <div class="page-sub">Books past their due date with pending fines.</div>
+    </div>
+    <span class="badge badge-rose" id="overdue-badge" style="font-size:14px;padding:8px 16px">0 overdue</span>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head"><div class="section-title">⚠ Overdue Report</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Issue ID</th><th>Book</th><th>Member</th><th>Email</th>
+          <th>Due Date</th><th>Days Overdue</th><th>Fine @ ₹2/day</th>
+        </tr></thead>
+        <tbody id="overdue-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Fine summary -->
+  <div class="stats-grid" style="margin-top:20px">
+    <div class="stat-card">
+      <div class="stat-label">Total Fines Collected</div>
+      <div class="stat-value gold" id="fine-collected">₹0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Fines Outstanding</div>
+      <div class="stat-value rose" id="fine-outstanding">₹0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Fines</div>
+      <div class="stat-value blue" id="fine-total">₹0</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SQL ═══ -->
+<div class="page" id="page-sql">
+  <div class="page-header">
+    <div>
+      <div class="page-title">SQL <span>Queries</span></div>
+      <div class="page-sub">All queries powering this system.</div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head"><div class="section-title">{ } Schema — CREATE TABLE</div></div>
+    <div class="sql-block"><span class="sql-comment">-- Categories lookup</span>
+<span class="sql-kw">CREATE TABLE</span> Categories (
+  category_id   INT <span class="sql-kw">AUTO_INCREMENT PRIMARY KEY</span>,
+  category_name VARCHAR(100) <span class="sql-kw">NOT NULL UNIQUE</span>
+);
+
+<span class="sql-comment">-- Books table with FK to Categories</span>
+<span class="sql-kw">CREATE TABLE</span> Books (
+  book_id      INT <span class="sql-kw">AUTO_INCREMENT PRIMARY KEY</span>,
+  title        VARCHAR(255) <span class="sql-kw">NOT NULL</span>,
+  author       VARCHAR(150) <span class="sql-kw">NOT NULL</span>,
+  category_id  INT <span class="sql-kw">NOT NULL</span>,
+  total_copies INT <span class="sql-kw">DEFAULT</span> 1,
+  <span class="sql-kw">FOREIGN KEY</span> (category_id) <span class="sql-kw">REFERENCES</span> Categories(category_id)
+);
+
+<span class="sql-comment">-- Members table</span>
+<span class="sql-kw">CREATE TABLE</span> Members (
+  member_id   INT <span class="sql-kw">AUTO_INCREMENT PRIMARY KEY</span>,
+  name        VARCHAR(150) <span class="sql-kw">NOT NULL</span>,
+  email       VARCHAR(150) <span class="sql-kw">NOT NULL UNIQUE</span>,
+  phone       VARCHAR(20),
+  joined_date DATE <span class="sql-kw">DEFAULT</span> (CURRENT_DATE)
+);
+
+<span class="sql-comment">-- IssueRecords with FK to Books + Members</span>
+<span class="sql-kw">CREATE TABLE</span> IssueRecords (
+  issue_id     INT <span class="sql-kw">AUTO_INCREMENT PRIMARY KEY</span>,
+  book_id      INT <span class="sql-kw">NOT NULL</span>,
+  member_id    INT <span class="sql-kw">NOT NULL</span>,
+  issue_date   DATE <span class="sql-kw">NOT NULL</span>,
+  due_date     DATE <span class="sql-kw">NOT NULL</span>,
+  return_date  DATE <span class="sql-kw">DEFAULT NULL</span>,
+  fine_per_day DECIMAL(6,2) <span class="sql-kw">DEFAULT</span> 2.00,
+  <span class="sql-kw">FOREIGN KEY</span> (book_id)   <span class="sql-kw">REFERENCES</span> Books(book_id),
+  <span class="sql-kw">FOREIGN KEY</span> (member_id) <span class="sql-kw">REFERENCES</span> Members(member_id)
+);</div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head"><div class="section-title">{ } Q1 — Issued books with member names</div></div>
+    <div class="sql-block"><span class="sql-kw">SELECT</span>
+  ir.issue_id, b.title, b.author,
+  m.name <span class="sql-kw">AS</span> member_name, m.email,
+  ir.issue_date, ir.due_date,
+  <span class="sql-kw">CASE WHEN</span> ir.return_date <span class="sql-kw">IS NOT NULL THEN</span> <span class="sql-str">'Returned'</span>
+       <span class="sql-kw">WHEN</span> CURRENT_DATE > ir.due_date <span class="sql-kw">THEN</span> <span class="sql-str">'Overdue'</span>
+       <span class="sql-kw">ELSE</span> <span class="sql-str">'Issued'</span> <span class="sql-kw">END AS</span> status
+<span class="sql-kw">FROM</span> IssueRecords ir
+<span class="sql-kw">JOIN</span> Books   b <span class="sql-kw">ON</span> ir.book_id   = b.book_id
+<span class="sql-kw">JOIN</span> Members m <span class="sql-kw">ON</span> ir.member_id = m.member_id
+<span class="sql-kw">ORDER BY</span> ir.issue_date <span class="sql-kw">DESC</span>;</div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head"><div class="section-title">{ } Q2 — Books NOT currently issued</div></div>
+    <div class="sql-block"><span class="sql-kw">SELECT</span> b.book_id, b.title, b.author,
+  b.total_copies - <span class="sql-kw">COALESCE</span>(iss.cnt, 0) <span class="sql-kw">AS</span> available_copies
+<span class="sql-kw">FROM</span> Books b
+<span class="sql-kw">LEFT JOIN</span> (
+  <span class="sql-kw">SELECT</span> book_id, <span class="sql-kw">COUNT</span>(*) <span class="sql-kw">AS</span> cnt
+  <span class="sql-kw">FROM</span> IssueRecords
+  <span class="sql-kw">WHERE</span> return_date <span class="sql-kw">IS NULL</span>
+  <span class="sql-kw">GROUP BY</span> book_id
+) iss <span class="sql-kw">ON</span> b.book_id = iss.book_id
+<span class="sql-kw">WHERE</span> b.total_copies - <span class="sql-kw">COALESCE</span>(iss.cnt, 0) > 0;</div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head"><div class="section-title">{ } Q3 — Overdue books with fine</div></div>
+    <div class="sql-block"><span class="sql-kw">SELECT</span>
+  ir.issue_id, b.title, m.name, m.email,
+  ir.due_date,
+  DATEDIFF(CURRENT_DATE, ir.due_date) <span class="sql-kw">AS</span> days_overdue,
+  DATEDIFF(CURRENT_DATE, ir.due_date) * ir.fine_per_day <span class="sql-kw">AS</span> fine_amount
+<span class="sql-kw">FROM</span> IssueRecords ir
+<span class="sql-kw">JOIN</span> Books   b <span class="sql-kw">ON</span> ir.book_id   = b.book_id
+<span class="sql-kw">JOIN</span> Members m <span class="sql-kw">ON</span> ir.member_id = m.member_id
+<span class="sql-kw">WHERE</span> ir.return_date <span class="sql-kw">IS NULL</span>
+  <span class="sql-kw">AND</span> CURRENT_DATE > ir.due_date
+<span class="sql-kw">ORDER BY</span> days_overdue <span class="sql-kw">DESC</span>;</div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-head"><div class="section-title">{ } Q4 — Fine summary</div></div>
+    <div class="sql-block"><span class="sql-kw">SELECT</span>
+  <span class="sql-kw">SUM</span>(<span class="sql-kw">CASE WHEN</span> return_date <span class="sql-kw">IS NOT NULL THEN</span> fine_amount <span class="sql-kw">ELSE</span> 0 <span class="sql-kw">END</span>) <span class="sql-kw">AS</span> collected,
+  <span class="sql-kw">SUM</span>(<span class="sql-kw">CASE WHEN</span> return_date <span class="sql-kw">IS NULL     THEN</span> fine_amount <span class="sql-kw">ELSE</span> 0 <span class="sql-kw">END</span>) <span class="sql-kw">AS</span> outstanding,
+  <span class="sql-kw">SUM</span>(fine_amount) <span class="sql-kw">AS</span> total
+<span class="sql-kw">FROM</span> vw_IssueDetails;</div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- ══ MODAL — Add Book ══ -->
+<div class="modal-overlay" id="modal-book">
+  <div class="modal">
+    <div class="modal-title">Add New Book</div>
+    <div style="display:grid;gap:14px">
+      <div class="form-group"><label>Title</label><input class="form-control" id="m-book-title" placeholder="Book title"/></div>
+      <div class="form-group"><label>Author</label><input class="form-control" id="m-book-author" placeholder="Author name"/></div>
+      <div class="form-group"><label>Category</label>
+        <select class="form-control" id="m-book-cat">
+          <option value="Fiction">Fiction</option>
+          <option value="Science">Science</option>
+          <option value="History">History</option>
+          <option value="Technology">Technology</option>
+          <option value="Biography">Biography</option>
+          <option value="Self-Help">Self-Help</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Total Copies</label><input type="number" class="form-control" id="m-book-copies" value="1" min="1"/></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-book')">Cancel</button>
+      <button class="btn btn-primary" onclick="addBook()">Add Book</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL — Add Member ══ -->
+<div class="modal-overlay" id="modal-member">
+  <div class="modal">
+    <div class="modal-title">Add New Member</div>
+    <div style="display:grid;gap:14px">
+      <div class="form-group"><label>Full Name</label><input class="form-control" id="m-mem-name" placeholder="Member name"/></div>
+      <div class="form-group"><label>Email</label><input type="email" class="form-control" id="m-mem-email" placeholder="email@example.com"/></div>
+      <div class="form-group"><label>Phone</label><input class="form-control" id="m-mem-phone" placeholder="10-digit phone"/></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-member')">Cancel</button>
+      <button class="btn btn-primary" onclick="addMember()">Add Member</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TOAST ══ -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════════════
+   DATA STORE
+══════════════════════════════════════════════ */
+const FINE_PER_DAY = 2;
+
+let db = {
+  books: [
+    {id:1,title:'To Kill a Mockingbird',author:'Harper Lee',category:'Fiction',copies:3},
+    {id:2,title:'1984',author:'George Orwell',category:'Fiction',copies:4},
+    {id:3,title:'A Brief History of Time',author:'Stephen Hawking',category:'Science',copies:2},
+    {id:4,title:'Sapiens',author:'Yuval Noah Harari',category:'History',copies:3},
+    {id:5,title:'Clean Code',author:'Robert C. Martin',category:'Technology',copies:2},
+    {id:6,title:'The Great Gatsby',author:'F. Scott Fitzgerald',category:'Fiction',copies:3},
+    {id:7,title:'Cosmos',author:'Carl Sagan',category:'Science',copies:2},
+    {id:8,title:'Steve Jobs',author:'Walter Isaacson',category:'Biography',copies:2},
+    {id:9,title:'Atomic Habits',author:'James Clear',category:'Self-Help',copies:4},
+    {id:10,title:'The Pragmatic Programmer',author:'Andrew Hunt',category:'Technology',copies:2},
+    {id:11,title:'Guns, Germs, and Steel',author:'Jared Diamond',category:'History',copies:2},
+    {id:12,title:'Thinking, Fast and Slow',author:'Daniel Kahneman',category:'Self-Help',copies:3},
+  ],
+  members:[
+    {id:1,name:'Alice Johnson',email:'alice@email.com',phone:'9876543210',joined:'2024-01-10'},
+    {id:2,name:'Bob Smith',email:'bob@email.com',phone:'9876543211',joined:'2024-02-15'},
+    {id:3,name:'Carol White',email:'carol@email.com',phone:'9876543212',joined:'2024-03-20'},
+    {id:4,name:'David Brown',email:'david@email.com',phone:'9876543213',joined:'2024-04-05'},
+    {id:5,name:'Eva Green',email:'eva@email.com',phone:'9876543214',joined:'2024-05-12'},
+    {id:6,name:'Frank Miller',email:'frank@email.com',phone:'9876543215',joined:'2024-06-01'},
+    {id:7,name:'Grace Lee',email:'grace@email.com',phone:'9876543216',joined:'2024-07-19'},
+    {id:8,name:'Henry Wilson',email:'henry@email.com',phone:'9876543217',joined:'2024-08-22'},
+  ],
+  issues:[],
+  nextIssueId:1,
+  nextBookId:13,
+  nextMemberId:9,
+};
+
+// Seed some issue records
+function seedDate(daysAgo){ const d=new Date(); d.setDate(d.getDate()-daysAgo); return d.toISOString().split('T')[0]; }
+function dueDate(issueDate,days){ const d=new Date(issueDate); d.setDate(d.getDate()+days); return d.toISOString().split('T')[0]; }
+
+const today = new Date().toISOString().split('T')[0];
+const seeds=[
+  {bid:1,mid:1,idate:seedDate(30),ret:seedDate(15)},
+  {bid:3,mid:2,idate:seedDate(28),ret:seedDate(14)},
+  {bid:5,mid:3,idate:seedDate(25),ret:seedDate(11)},
+  {bid:2,mid:4,idate:seedDate(40),ret:seedDate(20)},
+  {bid:6,mid:1,idate:seedDate(20),ret:seedDate(4)},
+  {bid:9,mid:7,idate:seedDate(5),ret:null},
+  {bid:10,mid:8,idate:seedDate(3),ret:null},
+  {bid:7,mid:3,idate:seedDate(20),ret:null},
+  {bid:11,mid:4,idate:seedDate(25),ret:null},
+];
+seeds.forEach(s=>{
+  const due=dueDate(s.idate,14);
+  db.issues.push({id:db.nextIssueId++,bookId:s.bid,memberId:s.mid,issueDate:s.idate,dueDate:due,returnDate:s.ret,finePerDay:FINE_PER_DAY});
+});
+
+/* ══════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════ */
+function getBook(id){ return db.books.find(b=>b.id==id); }
+function getMember(id){ return db.members.find(m=>m.id==id); }
+function daysDiff(d1,d2){ return Math.round((new Date(d1)-new Date(d2))/(1000*60*60*24)); }
+function todayStr(){ return new Date().toISOString().split('T')[0]; }
+
+function issueStatus(rec){
+  if(rec.returnDate) return 'returned';
+  if(todayStr()>rec.dueDate) return 'overdue';
+  return 'issued';
+}
+
+function calcFine(rec){
+  const end = rec.returnDate || todayStr();
+  const over = Math.max(0, daysDiff(end, rec.dueDate));
+  return over * rec.finePerDay;
+}
+
+function daysOverdue(rec){
+  const end = rec.returnDate || todayStr();
+  return Math.max(0, daysDiff(end, rec.dueDate));
+}
+
+function issuedCount(bookId){
+  return db.issues.filter(r=>r.bookId==bookId && !r.returnDate).length;
+}
+
+function avatarColor(name){
+  const colors=['#d4a853','#3ecfb2','#f06b8a','#5b9cf6','#a78bfa','#fb923c'];
+  let h=0; for(let c of name) h=(h+c.charCodeAt(0))%colors.length;
+  return colors[h];
+}
+function initials(name){ return name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+
+function statusBadge(status){
+  if(status==='returned') return '<span class="badge badge-teal">Returned</span>';
+  if(status==='overdue')  return '<span class="badge badge-rose">Overdue</span>';
+  return '<span class="badge badge-blue">Issued</span>';
+}
+
+/* ══════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════ */
+function toast(msg, type='success'){
+  const el=document.getElementById('toast');
+  el.innerHTML=(type==='success'?'✓ ':'⚠ ')+msg;
+  el.style.borderColor=type==='success'?'rgba(62,207,178,.3)':'rgba(240,107,138,.3)';
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),3200);
+}
+
+/* ══════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════ */
+function showPage(id, navEl){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(navEl) navEl.classList.add('active');
+  renderPage(id);
+}
+
+function renderPage(id){
+  if(id==='dashboard') renderDashboard();
+  else if(id==='books') renderBooks();
+  else if(id==='members') renderMembers();
+  else if(id==='issue') renderIssueForm();
+  else if(id==='records') renderRecords('all');
+  else if(id==='overdue') renderOverdue();
+}
+
+/* ══════════════════════════════════════════════
+   DASHBOARD
+══════════════════════════════════════════════ */
+function renderDashboard(){
+  const activeIssues = db.issues.filter(r=>!r.returnDate);
+  const overdueList  = db.issues.filter(r=>!r.returnDate && todayStr()>r.dueDate);
+  document.getElementById('stat-books').textContent   = db.books.length;
+  document.getElementById('stat-members').textContent = db.members.length;
+  document.getElementById('stat-issued').textContent  = activeIssues.length;
+  document.getElementById('stat-overdue').textContent = overdueList.length;
+
+  // Recent 5 records
+  const recent = [...db.issues].sort((a,b)=>b.id-a.id).slice(0,5);
+  const tbody = document.getElementById('dashboard-recent');
+  tbody.innerHTML = recent.map(r=>{
+    const b=getBook(r.bookId), m=getMember(r.memberId), s=issueStatus(r);
+    return `<tr class="${s==='overdue'?'overdue':''}">
+      <td class="mono">#${r.id}</td>
+      <td><div class="book-title">${b.title}</div><div class="book-author">${b.author}</div></td>
+      <td><span class="avatar" style="background:${avatarColor(m.name)}1a;color:${avatarColor(m.name)}">${initials(m.name)}</span>${m.name}</td>
+      <td class="mono">${r.issueDate}</td><td class="mono">${r.dueDate}</td>
+      <td>${statusBadge(s)}</td></tr>`;
+  }).join('')||'<tr><td colspan="6" class="empty-state"><div class="empty-icon">◈</div><div class="empty-text">No records yet.</div></td></tr>';
+
+  // Available books
+  const avail = db.books.filter(b=> b.copies - issuedCount(b.id) > 0);
+  document.getElementById('avail-count').textContent = avail.length+' available';
+  document.getElementById('dashboard-available').innerHTML = avail.map(b=>`
+    <tr><td class="mono">${b.id}</td>
+    <td><div class="book-title">${b.title}</div><div class="book-author">${b.author}</div></td>
+    <td>${b.author}</td><td><span class="badge badge-gray">${b.category}</span></td>
+    <td>${b.copies-issuedCount(b.id)} / ${b.copies}</td></tr>`).join('');
+}
+
+/* ══════════════════════════════════════════════
+   BOOKS
+══════════════════════════════════════════════ */
+let bookFilter='';
+function renderBooks(filter){
+  if(filter!==undefined) bookFilter=filter;
+  const list = db.books.filter(b=>!bookFilter||b.title.toLowerCase().includes(bookFilter)||b.author.toLowerCase().includes(bookFilter));
+  document.getElementById('book-count-badge').textContent=list.length;
+  document.getElementById('books-table').innerHTML=list.map(b=>{
+    const issued=issuedCount(b.id), avail=b.copies-issued;
+    return `<tr>
+      <td class="mono">${b.id}</td>
+      <td><div class="book-title">${b.title}</div><div class="book-author">${b.author}</div></td>
+      <td><span class="badge badge-gray">${b.category}</span></td>
+      <td>${b.copies}</td><td>${issued}</td>
+      <td><span style="color:${avail>0?'var(--teal)':'var(--rose)'}">${avail}</span></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteBook(${b.id})">Delete</button></td></tr>`;
+  }).join('')||'<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text3)">No books found.</td></tr>';
+}
+function filterBooks(v){ renderBooks(v.toLowerCase()); }
+function deleteBook(id){
+  if(db.issues.find(r=>r.bookId==id&&!r.returnDate)){toast('Cannot delete — book is currently issued.','error');return;}
+  db.books=db.books.filter(b=>b.id!==id); renderBooks(); toast('Book deleted.');
+}
+
+/* ══════════════════════════════════════════════
+   MEMBERS
+══════════════════════════════════════════════ */
+let memberFilter='';
+function renderMembers(filter){
+  if(filter!==undefined) memberFilter=filter;
+  const list=db.members.filter(m=>!memberFilter||m.name.toLowerCase().includes(memberFilter)||m.email.toLowerCase().includes(memberFilter));
+  document.getElementById('member-count-badge').textContent=list.length;
+  document.getElementById('members-table').innerHTML=list.map(m=>{
+    const issues=db.issues.filter(r=>r.memberId==m.id).length;
+    return `<tr>
+      <td class="mono">${m.id}</td>
+      <td><span class="avatar" style="background:${avatarColor(m.name)}1a;color:${avatarColor(m.name)}">${initials(m.name)}</span>${m.name}</td>
+      <td>${m.email}</td><td>${m.phone}</td><td class="mono">${m.joined}</td>
+      <td><span class="badge badge-blue">${issues}</span></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteMember(${m.id})">Delete</button></td></tr>`;
+  }).join('')||'<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text3)">No members found.</td></tr>';
+}
+function filterMembers(v){ renderMembers(v.toLowerCase()); }
+function deleteMember(id){
+  if(db.issues.find(r=>r.memberId==id&&!r.returnDate)){toast('Cannot delete — member has active issues.','error');return;}
+  db.members=db.members.filter(m=>m.id!==id); renderMembers(); toast('Member deleted.');
+}
+
+/* ══════════════════════════════════════════════
+   ISSUE FORM
+══════════════════════════════════════════════ */
+function renderIssueForm(){
+  const bookSel=document.getElementById('issue-book');
+  const memSel=document.getElementById('issue-member');
+  bookSel.innerHTML='<option value="">— choose book —</option>'+
+    db.books.filter(b=>b.copies-issuedCount(b.id)>0).map(b=>
+      `<option value="${b.id}">${b.title} (${b.copies-issuedCount(b.id)} avail)</option>`).join('');
+  memSel.innerHTML='<option value="">— choose member —</option>'+
+    db.members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  document.getElementById('issue-date').value=todayStr();
+  document.getElementById('return-date').value=todayStr();
+}
+
+function issueBook(){
+  const bid=+document.getElementById('issue-book').value;
+  const mid=+document.getElementById('issue-member').value;
+  const idate=document.getElementById('issue-date').value;
+  const days=+document.getElementById('issue-days').value;
+  if(!bid){toast('Select a book.','error');return;}
+  if(!mid){toast('Select a member.','error');return;}
+  if(!idate){toast('Set issue date.','error');return;}
+  const due=dueDate(idate,days);
+  db.issues.push({id:db.nextIssueId++,bookId:bid,memberId:mid,issueDate:idate,dueDate:due,returnDate:null,finePerDay:FINE_PER_DAY});
+  toast(`Book issued! Due: ${due}`);
+  renderIssueForm();
+}
+
+function returnBook(){
+  const iid=+document.getElementById('return-id').value;
+  const rdate=document.getElementById('return-date').value;
+  const rec=db.issues.find(r=>r.id===iid);
+  if(!rec){toast('Issue ID not found.','error');return;}
+  if(rec.returnDate){toast('Already returned.','error');return;}
+  if(!rdate){toast('Set return date.','error');return;}
+  rec.returnDate=rdate;
+  const fine=calcFine(rec);
+  toast(`Book returned! Fine: ₹${fine.toFixed(2)}`);
+  document.getElementById('return-id').value='';
+}
+
+function clearIssueForm(){ renderIssueForm(); }
+
+/* ══════════════════════════════════════════════
+   RECORDS
+══════════════════════════════════════════════ */
+let recordFilter='all';
+function renderRecords(filter){
+  if(filter) recordFilter=filter;
+  let list=db.issues;
+  if(recordFilter==='issued') list=list.filter(r=>issueStatus(r)!=='returned');
+  if(recordFilter==='returned') list=list.filter(r=>r.returnDate);
+  list=[...list].sort((a,b)=>b.id-a.id);
+  document.getElementById('records-count').textContent=list.length;
+  document.getElementById('records-table').innerHTML=list.map(r=>{
+    const b=getBook(r.bookId),m=getMember(r.memberId);
+    const s=issueStatus(r), fine=calcFine(r), over=daysOverdue(r);
+    return `<tr class="${s==='overdue'?'overdue':''}">
+      <td class="mono">#${r.id}</td>
+      <td><div class="book-title">${b.title}</div><div class="book-author">${b.author}</div></td>
+      <td>${m.name}</td>
+      <td class="mono">${r.issueDate}</td><td class="mono">${r.dueDate}</td>
+      <td class="mono">${r.returnDate||'—'}</td>
+      <td style="color:${over>0?'var(--rose)':'var(--text3)'}">${over>0?over+' days':'—'}</td>
+      <td style="color:${fine>0?'var(--gold)':'var(--text3)'}">₹${fine.toFixed(0)}</td>
+      <td>${statusBadge(s)}</td></tr>`;
+  }).join('')||'<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--text3)">No records found.</td></tr>';
+}
+function filterRecords(f,el){
+  document.querySelectorAll('.tabs .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderRecords(f);
+}
+
+/* ══════════════════════════════════════════════
+   OVERDUE
+══════════════════════════════════════════════ */
+function renderOverdue(){
+  const list=db.issues.filter(r=>!r.returnDate&&todayStr()>r.dueDate).sort((a,b)=>daysOverdue(b)-daysOverdue(a));
+  document.getElementById('overdue-badge').textContent=list.length+' overdue';
+  document.getElementById('overdue-table').innerHTML=list.map(r=>{
+    const b=getBook(r.bookId),m=getMember(r.memberId),over=daysOverdue(r),fine=calcFine(r);
+    return `<tr class="overdue">
+      <td class="mono">#${r.id}</td>
+      <td><div class="book-title">${b.title}</div></td>
+      <td>${m.name}</td><td>${m.email}</td>
+      <td class="mono">${r.dueDate}</td>
+      <td style="color:var(--rose);font-weight:600">${over} days</td>
+      <td style="color:var(--gold);font-family:'DM Mono',monospace">₹${fine.toFixed(0)}</td></tr>`;
+  }).join('')||'<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text3)"><div style="font-size:28px;margin-bottom:8px">✓</div>No overdue books!</td></tr>';
+
+  let collected=0, outstanding=0;
+  db.issues.forEach(r=>{
+    const f=calcFine(r);
+    if(r.returnDate) collected+=f; else outstanding+=f;
+  });
+  document.getElementById('fine-collected').textContent='₹'+collected.toFixed(0);
+  document.getElementById('fine-outstanding').textContent='₹'+outstanding.toFixed(0);
+  document.getElementById('fine-total').textContent='₹'+(collected+outstanding).toFixed(0);
+}
+
+/* ══════════════════════════════════════════════
+   MODALS
+══════════════════════════════════════════════ */
+function openAddBookModal(){ document.getElementById('modal-book').classList.add('open'); }
+function openAddMemberModal(){ document.getElementById('modal-member').classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+function addBook(){
+  const title=document.getElementById('m-book-title').value.trim();
+  const author=document.getElementById('m-book-author').value.trim();
+  const category=document.getElementById('m-book-cat').value;
+  const copies=+document.getElementById('m-book-copies').value||1;
+  if(!title||!author){toast('Title and author required.','error');return;}
+  db.books.push({id:db.nextBookId++,title,author,category,copies});
+  closeModal('modal-book');
+  document.getElementById('m-book-title').value='';
+  document.getElementById('m-book-author').value='';
+  toast('Book added to catalogue!');
+  renderBooks();
+}
+
+function addMember(){
+  const name=document.getElementById('m-mem-name').value.trim();
+  const email=document.getElementById('m-mem-email').value.trim();
+  const phone=document.getElementById('m-mem-phone').value.trim();
+  if(!name||!email){toast('Name and email required.','error');return;}
+  if(db.members.find(m=>m.email===email)){toast('Email already registered.','error');return;}
+  db.members.push({id:db.nextMemberId++,name,email,phone,joined:todayStr()});
+  closeModal('modal-member');
+  document.getElementById('m-mem-name').value='';
+  document.getElementById('m-mem-email').value='';
+  document.getElementById('m-mem-phone').value='';
+  toast('Member registered!');
+  renderMembers();
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open')}));
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+renderDashboard();
+</script>
+</body>
+</html>
